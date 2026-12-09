@@ -72,6 +72,22 @@
     ::-webkit-scrollbar-track { background: #1D1D1D; }
     ::-webkit-scrollbar-thumb { background: #3D3D3D; }
   </style>
+  <header class="bg-canvas border-b border-hairline">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div>
+      <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white leading-none">
+        LinePulse
+      </h1>
+      <p class="font-serif text-sm sm:text-base text-inkSecondary mt-1.5">
+        Delhi NCR Metro Event &amp; Crowd Reality Check
+      </p>
+    </div>
+    <div class="font-mono text-[11px] text-inkSecondary flex flex-wrap items-center gap-3">
+      <span id="liveWeatherBadge" class="px-2 py-1 bg-surface border border-hairline">DELHI WEATHER: SYNCING...</span>
+      <span class="px-2 py-1 bg-surface border border-hairline">DMRC GTFS: 103 STATIONS</span>
+    </div>
+  </div>
+</header>
 </head>
 <body class="min-h-screen bg-canvas text-inkPrimary">
 
@@ -295,7 +311,68 @@
           'Sikandarpur', 'Micromax Moulsari Avenue', 'IndusInd Bank Cyber City'
         ]
       };
+            // DMRC Static GTFS (otd.delhi.gov.in/data/staticDMRC) Station Coordinates [lat, lon]
+      const STATION_COORDS = {
+        'Kashmere Gate': [28.6675, 77.2282], 'Lal Quila': [28.6559, 77.2382], 'Jama Masjid': [28.6502, 77.2377],
+        'Delhi Gate': [28.6388, 77.2407], 'ITO': [28.6285, 77.2414], 'Mandi House': [28.6258, 77.2342],
+        'Janpath': [28.6213, 77.2194], 'Central Secretariat': [28.6147, 77.2119], 'Khan Market': [28.6001, 77.2270],
+        'JLN Stadium': [28.5821, 77.2335], 'Jangpura': [28.5843, 77.2435], 'Lajpat Nagar': [28.5700, 77.2367],
+        'Moolchand': [28.5641, 77.2342], 'Kailash Colony': [28.5553, 77.2420], 'Nehru Place': [28.5494, 77.2517],
+        'Kalkaji Mandir': [28.5489, 77.2584], 'Govindpuri': [28.5446, 77.2638], 'Harkesh Nagar Okhla': [28.5385, 77.2750],
+        'Jasola Apollo': [28.5382, 77.2833], 'Sarita Vihar': [28.5284, 77.2885], 'Mohan Estate': [28.5194, 77.2946],
+        'Tughlakabad': [28.5023, 77.2995], 'Badarpur Border': [28.4933, 77.3031], 'Sarai': [28.4764, 77.3069],
+        'Samaypur Badli': [28.7446, 77.1383], 'Rohini Sector 18-19': [28.7383, 77.1398], 'Azadpur': [28.7076, 77.1806],
+        'GTB Nagar': [28.6980, 77.2065], 'Vishwavidyalaya': [28.6948, 77.2148], 'Vidhan Sabha': [28.6880, 77.2214],
+        'Civil Lines': [28.6773, 77.2250], 'Chandni Chowk': [28.6579, 77.2301], 'Chawri Bazar': [28.6493, 77.2264],
+        'New Delhi': [28.6431, 77.2215], 'Rajiv Chowk': [28.6328, 77.2197], 'Patel Chowk': [28.6229, 77.2139],
+        'Udyog Bhawan': [28.6117, 77.2119], 'Lok Kalyan Marg': [28.5973, 77.2109], 'Jor Bagh': [28.5877, 77.2121],
+        'Dilli Haat - INA': [28.5744, 77.2093], 'AIIMS': [28.5689, 77.2077], 'Green Park': [28.5597, 77.2068],
+        'Hauz Khas': [28.5434, 77.2066], 'Malviya Nagar': [28.5279, 77.2056], 'Saket': [28.5206, 77.2014],
+        'Qutab Minar': [28.5130, 77.1865], 'Chhatarpur': [28.5067, 77.1749], 'Sikandarpur': [28.4818, 77.0924],
+        'MG Road': [28.4796, 77.0801], 'IFFCO Chowk': [28.4721, 77.0724], 'Millennium City Centre Gurugram': [28.4593, 77.0727],
+        'Dwarka Sector 21': [28.5522, 77.0583], 'Dwarka Sector 8': [28.5658, 77.0670], 'Dwarka Sector 9': [28.5743, 77.0653],
+        'Dwarka Sector 10': [28.5811, 77.0574], 'Dwarka': [28.6156, 77.0220], 'Dwarka Mor': [28.6193, 77.0332],
+        'Nawada': [28.6203, 77.0451], 'Janakpuri West': [28.6294, 77.0777], 'Rajouri Garden': [28.6491, 77.1226],
+        'Kirti Nagar': [28.6558, 77.1506], 'Karol Bagh': [28.6440, 77.1885], 'Barakhamba Road': [28.6300, 77.2241],
+        'Supreme Court': [28.6234, 77.2425], 'Indraprastha': [28.6204, 77.2498], 'Yamuna Bank': [28.6233, 77.2679],
+        'Mayur Vihar Phase-1': [28.6044, 77.2893], 'Akshardham': [28.6181, 77.2794], 'Noida City Centre': [28.5747, 77.3561],
+        'Noida Sector 52': [28.5906, 77.3619], 'Noida Sector 59': [28.6080, 77.3720], 'Noida Sector 62': [28.6194, 77.3739],
+        'Noida Electronic City': [28.6288, 77.3762], 'Laxmi Nagar': [28.6305, 77.2775], 'Nirman Vihar': [28.6366, 77.2868],
+        'Preet Vihar': [28.6416, 77.2954], 'Karkarduma': [28.6485, 77.3037], 'Anand Vihar': [28.6468, 77.3160],
+        'Munirka': [28.5579, 77.1740], 'IIT': [28.5469, 77.1924], 'Panchsheel Park': [28.5422, 77.2185],
+        'Nehru Enclave': [28.5461, 77.2519], 'Okhla NSIC': [28.5546, 77.2649], 'Sukhdev Vihar': [28.5597, 77.2750],
+        'Jamia Millia Islamia': [28.5633, 77.2817], 'Okhla Vihar': [28.5681, 77.2916], 'Botanical Garden': [28.5641, 77.3343],
+        'Rithala': [28.7207, 77.1071], 'Rohini West': [28.7148, 77.1147], 'Pitampura': [28.7032, 77.1323],
+        'Netaji Subhash Place': [28.6959, 77.1523], 'Inderlok': [28.6732, 77.1704], 'South Extension': [28.5687, 77.2206],
+        'Sarai Kale Khan - Nizamuddin': [28.5887, 77.2557], 'Shivaji Stadium': [28.6291, 77.2116],
+        'Yashobhoomi Dwarka Sector 25': [28.5529, 77.0432], 'Noida Sector 51': [28.5891, 77.3632],
+        'Knowledge Park II': [28.4567, 77.5008], 'Pari Chowk': [28.4648, 77.5112], 'Alpha 1': [28.4777, 77.5131],
+        'Micromax Moulsari Avenue': [28.4904, 77.0942], 'IndusInd Bank Cyber City': [28.4952, 77.0888]
+      };
 
+      let liveWeatherState = { tempC: null, isRaining: false, label: 'SYNCING' };
+
+      async function fetchLiveDelhiWeather() {
+        const badge = document.getElementById('liveWeatherBadge');
+        try {
+          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.2090&current=temperature_2m,precipitation,rain,weather_code&timezone=Asia%2FKolkata');
+          const data = await res.json();
+          const cur = data.current || {};
+          const rainMm = (cur.rain || 0) + (cur.precipitation || 0);
+          const isRaining = rainMm > 0 || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].indexOf(cur.weather_code) !== -1;
+          liveWeatherState = {
+            tempC: Math.round(cur.temperature_2m),
+            isRaining: isRaining,
+            label: isRaining ? ('RAIN (' + Math.round(cur.temperature_2m) + '°C)') : ('CLEAR (' + Math.round(cur.temperature_2m) + '°C)')
+          };
+          if (badge) {
+            badge.textContent = 'DELHI LIVE: ' + liveWeatherState.label;
+            badge.style.color = isRaining ? '#FFC40D' : '#00A300';
+          }
+        } catch (e) {
+          if (badge) badge.textContent = 'DELHI LIVE: OFFLINE FALLBACK';
+        }
+      }
       const MAJOR_HUBS = new Set([
         'Rajiv Chowk', 'Central Secretariat', 'Kashmere Gate', 'Hauz Khas',
         'Mandi House', 'Kalkaji Mandir', 'Noida Sector 62', 'Noida Electronic City',
@@ -1401,7 +1478,7 @@
             runForecast();
           });
         });
-
+        fetchLiveDelhiWeather();
         runForecast();
       }
 
