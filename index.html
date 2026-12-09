@@ -39,6 +39,8 @@
       }
     };
   </script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>  
   <style>
     *, *::before, *::after {
       border-radius: 0px !important;
@@ -67,6 +69,13 @@
     }
     button {
       cursor: pointer;
+    }
+
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #2D2D2D !important;
+      color: #FFFFFF !important;
+      border: 1px solid #3D3D3D !important;
+      box-shadow: none !important;
     }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #1D1D1D; }
@@ -194,7 +203,22 @@
         </button>
       </div>
     </section>
-
+    <section aria-label="Interactive Delhi Metro Map" class="space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2">
+      <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-inkSecondary">
+        Delhi NCR Corridor Map — Click Any Station To Route
+      </h2>
+      <div class="flex items-center gap-2">
+        <button id="tileDarkBtn" type="button" class="px-2.5 py-1 bg-surface border border-accentPrimary font-mono text-[11px] text-white">
+          Dark Matte
+        </button>
+        <button id="tileVoyagerBtn" type="button" class="px-2.5 py-1 bg-recessed border border-hairline font-mono text-[11px] text-inkSecondary hover:text-white">
+          CARTO Voyager
+        </button>
+      </div>
+    </div>
+    <div id="metroMap" class="w-full h-[380px] bg-recessed border border-hairline z-0"></div>
+</section>
     <!-- 3. OUTPUT SECTION 1 — CURRENT EVENTS GOING ON -->
     <section aria-label="Current Events Going On" class="space-y-3">
       <div class="flex items-baseline justify-between border-b border-hairline pb-2">
@@ -1435,6 +1459,159 @@
       // =========================================================================
       // 5. EVENT BINDING & SAFE INITIALIZATION
       // =========================================================================
+      // =========================================================================
+// 4B. INTERACTIVE LEAFLET METRO MAP + CARTO RASTER BASEMAP
+// =========================================================================
+const BASEMAP_API_KEY = 'cb1_5nfw_1_e30b1b9d4fd916ca30eac123';
+const TILE_URLS = {
+  dark: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=' + BASEMAP_API_KEY,
+  voyager: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=' + BASEMAP_API_KEY,
+  fallback: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+};
+
+let leafletMap = null;
+let baseTileLayer = null;
+let networkLayerGroup = null;
+let routeLayerGroup = null;
+
+function initMetroMap() {
+  if (typeof L === 'undefined' || !document.getElementById('metroMap')) return;
+  leafletMap = L.map('metroMap', { zoomControl: true }).setView([28.6139, 77.2295], 11);
+
+  baseTileLayer = L.tileLayer(TILE_URLS.dark, {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap &copy; CARTO &middot; DMRC OTD'
+  });
+  baseTileLayer.on('tileerror', function () {
+    if (!baseTileLayer._fallbackActive) {
+      baseTileLayer._fallbackActive = true;
+      baseTileLayer.setUrl(TILE_URLS.fallback);
+    }
+  });
+  baseTileLayer.addTo(leafletMap);
+
+  networkLayerGroup = L.layerGroup().addTo(leafletMap);
+  routeLayerGroup = L.layerGroup().addTo(leafletMap);
+
+  document.getElementById('tileDarkBtn').addEventListener('click', function () {
+    baseTileLayer._fallbackActive = false;
+    baseTileLayer.setUrl(TILE_URLS.dark);
+    this.style.borderColor = '#2D89EF';
+    this.style.color = '#FFFFFF';
+    document.getElementById('tileVoyagerBtn').style.borderColor = '#3D3D3D';
+    document.getElementById('tileVoyagerBtn').style.color = '#A6A6A6';
+  });
+
+  document.getElementById('tileVoyagerBtn').addEventListener('click', function () {
+    baseTileLayer._fallbackActive = false;
+    baseTileLayer.setUrl(TILE_URLS.voyager);
+    this.style.borderColor = '#2D89EF';
+    this.style.color = '#FFFFFF';
+    document.getElementById('tileDarkBtn').style.borderColor = '#3D3D3D';
+    document.getElementById('tileDarkBtn').style.color = '#A6A6A6';
+  });
+}
+
+window.setMapStation = function (role, stationName) {
+  if (role === 'origin') appState.origin = stationName;
+  if (role === 'via') appState.via = stationName;
+  if (role === 'dest') appState.dest = stationName;
+  appState.activePreset = '';
+  syncInputsFromState();
+  runForecast();
+};
+
+function renderMetroMap(trip) {
+  if (!leafletMap || !networkLayerGroup || !routeLayerGroup) return;
+  networkLayerGroup.clearLayers();
+  routeLayerGroup.clearLayers();
+
+  const activeStations = new Set(trip ? trip.stopReports.map(function (s) { return s.station; }) : []);
+  const stopMap = {};
+  if (trip) {
+    trip.stopReports.forEach(function (s) { stopMap[s.station] = s; });
+  }
+
+  // 1. Draw full DMRC network in muted colors
+  Object.keys(METRO_LINES).forEach(function (rawLine) {
+    const line = rawLine === 'BlueBranch' ? 'Blue' : rawLine;
+    const pts = METRO_LINES[rawLine]
+      .map(function (st) { return STATION_COORDS[st]; })
+      .filter(Boolean);
+    if (pts.length > 1) {
+      L.polyline(pts, {
+        color: LINE_COLORS[line] || '#666666',
+        weight: 2.5,
+        opacity: 0.35
+      }).addTo(networkLayerGroup);
+    }
+  });
+
+  // 2. Highlight active route segments
+  if (trip && trip.stopReports.length > 1) {
+    const routeCoords = [];
+    for (let i = 0; i < trip.stopReports.length - 1; i++) {
+      const a = trip.stopReports[i];
+      const b = trip.stopReports[i + 1];
+      const cA = STATION_COORDS[a.station];
+      const cB = STATION_COORDS[b.station];
+      if (cA && cB) {
+        routeCoords.push(cA);
+        if (i === trip.stopReports.length - 2) routeCoords.push(cB);
+        L.polyline([cA, cB], {
+          color: LINE_COLORS[b.line] || '#2D89EF',
+          weight: 6,
+          opacity: 0.95
+        }).addTo(routeLayerGroup);
+      }
+    }
+    if (routeCoords.length > 1) {
+      leafletMap.fitBounds(L.latLngBounds(routeCoords), { padding: [36, 36], maxZoom: 13 });
+    }
+  }
+
+  // 3. Draw clickable station markers
+  ALL_STATIONS.forEach(function (st) {
+    const coord = STATION_COORDS[st];
+    if (!coord) return;
+    const isRoute = activeStations.has(st);
+    const rep = stopMap[st];
+    let fill = '#555555';
+    let radius = 3.5;
+
+    if (rep) {
+      radius = (rep.isOrigin || rep.isDest || rep.isTransfer) ? 7.5 : 5.5;
+      fill = rep.totalLoadPct >= 130 ? '#EE1111' : (rep.totalLoadPct >= 85 ? '#FFC40D' : '#00ABA9');
+    } else if (MAJOR_HUBS.has(st)) {
+      fill = '#888888';
+      radius = 4.5;
+    }
+
+    const safeSt = st.replace(/'/g, "\\'");
+    const statusLine = rep
+      ? ('Load: <b>' + rep.totalLoadPct + '%</b> &middot; Queue: <b>+' + rep.queueMin + 'm</b>')
+      : 'Click below to build custom route';
+
+    const popupHtml =
+      '<div style="font-family:IBM Plex Mono,monospace;font-size:11px;line-height:1.45;">' +
+        '<div style="font-weight:700;font-size:12px;margin-bottom:4px;">' + st + '</div>' +
+        '<div style="color:#A6A6A6;margin-bottom:8px;">' + statusLine + '</div>' +
+        '<div style="display:flex;gap:4px;">' +
+          '<button onclick="setMapStation(\'origin\',\'' + safeSt + '\')" style="background:#2D89EF;color:#fff;border:none;padding:3px 6px;cursor:pointer;">FROM</button>' +
+          '<button onclick="setMapStation(\'via\',\'' + safeSt + '\')" style="background:#00ABA9;color:#fff;border:none;padding:3px 6px;cursor:pointer;">VIA</button>' +
+          '<button onclick="setMapStation(\'dest\',\'' + safeSt + '\')" style="background:#3D3D3D;color:#fff;border:none;padding:3px 6px;cursor:pointer;">TO</button>' +
+        '</div>' +
+      '</div>';
+
+    L.circleMarker(coord, {
+      radius: radius,
+      color: isRoute ? '#FFFFFF' : '#1D1D1D',
+      weight: isRoute ? 2 : 1,
+      fillColor: fill,
+      fillOpacity: isRoute ? 1 : 0.75
+    }).bindPopup(popupHtml).addTo(routeLayerGroup);
+  });
+}
       function init() {
         populateDropdowns();
         syncInputsFromState();
