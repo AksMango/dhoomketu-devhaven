@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinePulse — Delhi NCR Metro Event &amp; Crowd Reality Check</title>
+  <!-- Editorial Serif (Newsreader) & Tabular Mono (IBM Plex Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        borderRadius: {
+          none: '0px',
+          DEFAULT: '0px',
+        },
+        extend: {
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#1D1D1D',
+            surface: '#2D2D2D',
+            recessed: '#222222',
+            hairline: '#3D3D3D',
+            accentPrimary: '#2D89EF',
+            accentSecondary: '#00ABA9',
+            inkPrimary: '#FFFFFF',
+            inkSecondary: '#A6A6A6',
+            statusSafe: '#00A300',
+            statusWarn: '#FFC40D',
+            statusCrit: '#EE1111',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    *, *::before, *::after {
+      border-radius: 0px !important;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #1D1D1D;
+      color: #FFFFFF;
+      font-family: 'Newsreader', Georgia, serif;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Native dark form controls so date/time pickers and dropdowns are always crisp and clickable */
+    select, input[type="date"], input[type="time"] {
+      color-scheme: dark;
+      background-color: #222222;
+      color: #FFFFFF;
+      border: 1px solid #3D3D3D;
+      appearance: auto;
+    }
+    select:focus, input[type="date"]:focus, input[type="time"]:focus {
+      outline: 2px solid #2D89EF;
+      outline-offset: -1px;
+      border-color: #2D89EF;
+    }
+    button {
+      cursor: pointer;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #1D1D1D; }
+    ::-webkit-scrollbar-thumb { background: #3D3D3D; }
+  </style>
+</head>
+<body class="min-h-screen bg-canvas text-inkPrimary">
+
+  <!-- 1. MINIMAL HEADER -->
+  <header class="bg-canvas border-b border-hairline">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+      <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white leading-none">
+        LinePulse
+      </h1>
+      <p class="font-serif text-sm sm:text-base text-inkSecondary mt-1.5">
+        Delhi NCR Metro Event &amp; Crowd Reality Check
+      </p>
+    </div>
+  </header>
+
+  <!-- MAIN EDITORIAL CONTAINER -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+
+    <!-- 2. TRIP INPUT PANEL -->
+    <section aria-label="Trip Planner" class="bg-surface border border-hairline p-5 space-y-5">
+      <!-- Row 1: Origin, Swap, Destination -->
+      <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-end">
+        <div class="md:col-span-5">
+          <label for="originSelect" class="block font-mono text-[11px] uppercase tracking-[0.12em] text-inkSecondary mb-1.5">
+            Origin Station
+          </label>
+          <select id="originSelect" class="w-full px-3 py-2.5 text-sm font-serif"></select>
+        </div>
+
+        <div class="md:col-span-1 flex justify-center">
+          <button
+            id="swapBtn"
+            type="button"
+            title="Swap Origin and Destination"
+            class="w-full md:w-11 h-[42px] bg-recessed hover:bg-accentPrimary text-white font-mono text-base border border-hairline hover:border-accentPrimary transition-colors"
+          >
+            ↔
+          </button>
+        </div>
+
+        <div class="md:col-span-5">
+          <label for="destSelect" class="block font-mono text-[11px] uppercase tracking-[0.12em] text-inkSecondary mb-1.5">
+            Destination Station
+          </label>
+          <select id="destSelect" class="w-full px-3 py-2.5 text-sm font-serif"></select>
+        </div>
+      </div>
+
+      <!-- Row 2: Date, Time, Route Filter, Check Route Button -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-3">
+          <label for="dateInput" class="block font-mono text-[11px] uppercase tracking-[0.12em] text-inkSecondary mb-1.5">
+            Date
+          </label>
+          <input id="dateInput" type="date" class="w-full px-3 py-2.5 text-xs font-mono" />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="timeInput" class="block font-mono text-[11px] uppercase tracking-[0.12em] text-inkSecondary mb-1.5">
+            Departure Time
+          </label>
+          <input id="timeInput" type="time" class="w-full px-3 py-2.5 text-xs font-mono" />
+        </div>
+
+        <div class="md:col-span-4">
+          <label for="avoidLineSelect" class="block font-mono text-[11px] uppercase tracking-[0.12em] text-inkSecondary mb-1.5">
+            Route Filter
+          </label>
+          <select id="avoidLineSelect" class="w-full px-3 py-2.5 text-sm font-serif">
+            <option value="">Fastest Route (Auto)</option>
+            <option value="Violet">Avoid Violet Line</option>
+            <option value="Yellow">Avoid Yellow Line</option>
+            <option value="Blue">Avoid Blue Line</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <button
+            id="checkRouteBtn"
+            type="button"
+            class="w-full h-[42px] bg-accentPrimary hover:bg-[#1E72D6] text-white font-mono text-xs font-bold uppercase tracking-[0.14em] border border-accentPrimary transition-colors"
+          >
+            Check Route
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 3: 4 Understated Demo Preset Buttons -->
+      <div class="pt-3 border-t border-hairline flex flex-wrap items-center gap-2">
+        <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-inkSecondary mr-1">
+          Scenarios:
+        </span>
+        <button type="button" data-preset="jln_concert" class="preset-btn px-3 py-1.5 bg-recessed border border-hairline hover:border-accentPrimary text-xs font-serif text-inkSecondary hover:text-white transition-colors">
+          JLN 70k Concert + Rain
+        </button>
+        <button type="button" data-preset="jee_clash" class="preset-btn px-3 py-1.5 bg-recessed border border-hairline hover:border-accentPrimary text-xs font-serif text-inkSecondary hover:text-white transition-colors">
+          JEE Main Noida Clash
+        </button>
+        <button type="button" data-preset="srcc_fest" class="preset-btn px-3 py-1.5 bg-recessed border border-hairline hover:border-accentPrimary text-xs font-serif text-inkSecondary hover:text-white transition-colors">
+          SRCC Fest Star Night
+        </button>
+        <button type="button" data-preset="normal_rush" class="preset-btn px-3 py-1.5 bg-recessed border border-hairline hover:border-accentPrimary text-xs font-serif text-inkSecondary hover:text-white transition-colors">
+          Normal Weekday Rush
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. OUTPUT SECTION 1 — CURRENT EVENTS GOING ON -->
+    <section aria-label="Current Events Going On" class="space-y-3">
+      <div class="flex items-baseline justify-between border-b border-hairline pb-2">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-inkSecondary">
+          Current Events Going On
+        </h2>
+        <span id="eventsDateBadge" class="font-mono text-xs text-inkSecondary"></span>
+      </div>
+      <div id="activeEventsContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 4. OUTPUT SECTION 2 — REALITY CHECK — WHAT WILL HAPPEN -->
+    <section aria-label="Reality Check" class="space-y-3">
+      <div class="border-b border-hairline pb-2">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-inkSecondary">
+          Reality Check — What Will Happen
+        </h2>
+      </div>
+      <article id="realityCheckCard" class="bg-surface border border-hairline border-l-4 p-5 sm:p-6"></article>
+    </section>
+
+    <!-- 5. OUTPUT SECTION 3 — DECISION SUMMARY — WHAT TO DO -->
+    <section aria-label="Decision Summary" class="space-y-3 pb-10">
+      <div class="border-b border-hairline pb-2">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-inkSecondary">
+          Decision Summary — What To Do
+        </h2>
+      </div>
+      <div id="decisionGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. OFFICIAL DMRC LINE COLORS & CONNECTED ~85-STATION METRO GRAPH
+      // =========================================================================
+      const LINE_COLORS = {
+        Violet: '#6E3FA3',
+        Yellow: '#E5B800',
+        Blue: '#1A73E8',
+        Magenta: '#D63384',
+        Red: '#E03131',
+        Pink: '#E66CA8',
+        'Airport Express': '#F26522',
+        Aqua: '#00ABA9',
+        'Rapid Metro': '#5C9CE6',
+        Walkway: '#555555'
+      };
+
+      const LINE_ABBR = {
+        Violet: 'VIO',
+        Yellow: 'YEL',
+        Blue: 'BLU',
+        Magenta: 'MAG',
+        Red: 'RED',
+        Pink: 'PNK',
+        'Airport Express': 'AEX',
+        Aqua: 'AQU',
+        'Rapid Metro': 'RPD'
+      };
+
+      const METRO_LINES = {
+        Violet: [
+          'Kashmere Gate', 'Lal Quila', 'Jama Masjid', 'Delhi Gate', 'ITO',
+          'Mandi House', 'Janpath', 'Central Secretariat', 'Khan Market',
+          'JLN Stadium', 'Jangpura', 'Lajpat Nagar', 'Moolchand', 'Kailash Colony',
+          'Nehru Place', 'Kalkaji Mandir', 'Govindpuri', 'Harkesh Nagar Okhla',
+          'Jasola Apollo', 'Sarita Vihar', 'Mohan Estate', 'Tughlakabad',
+          'Badarpur Border', 'Sarai'
+        ],
+        Yellow: [
+          'Samaypur Badli', 'Rohini Sector 18-19', 'Azadpur', 'GTB Nagar',
+          'Vishwavidyalaya', 'Vidhan Sabha', 'Civil Lines', 'Kashmere Gate',
+          'Chandni Chowk', 'Chawri Bazar', 'New Delhi', 'Rajiv Chowk',
+          'Patel Chowk', 'Central Secretariat', 'Udyog Bhawan', 'Lok Kalyan Marg',
+          'Jor Bagh', 'Dilli Haat - INA', 'AIIMS', 'Green Park', 'Hauz Khas',
+          'Malviya Nagar', 'Saket', 'Qutab Minar', 'Chhatarpur', 'Sikandarpur',
+          'MG Road', 'IFFCO Chowk', 'Millennium City Centre Gurugram'
+        ],
+        Blue: [
+          'Dwarka Sector 21', 'Dwarka Sector 8', 'Dwarka Sector 9', 'Dwarka Sector 10',
+          'Dwarka', 'Dwarka Mor', 'Nawada', 'Janakpuri West', 'Rajouri Garden',
+          'Kirti Nagar', 'Karol Bagh', 'Rajiv Chowk', 'Barakhamba Road', 'Mandi House',
+          'Supreme Court', 'Indraprastha', 'Yamuna Bank', 'Mayur Vihar Phase-1',
+          'Akshardham', 'Noida City Centre', 'Noida Sector 52', 'Noida Sector 59',
+          'Noida Sector 62', 'Noida Electronic City'
+        ],
+        BlueBranch: [
+          'Yamuna Bank', 'Laxmi Nagar', 'Nirman Vihar', 'Preet Vihar', 'Karkarduma', 'Anand Vihar'
+        ],
+        Magenta: [
+          'Janakpuri West', 'Munirka', 'IIT', 'Hauz Khas', 'Panchsheel Park',
+          'Nehru Enclave', 'Kalkaji Mandir', 'Okhla NSIC', 'Sukhdev Vihar',
+          'Jamia Millia Islamia', 'Okhla Vihar', 'Botanical Garden'
+        ],
+        Red: [
+          'Rithala', 'Rohini West', 'Pitampura', 'Netaji Subhash Place', 'Inderlok', 'Kashmere Gate'
+        ],
+        Pink: [
+          'Azadpur', 'Netaji Subhash Place', 'Rajouri Garden', 'Dilli Haat - INA',
+          'South Extension', 'Lajpat Nagar', 'Sarai Kale Khan - Nizamuddin', 'Mayur Vihar Phase-1'
+        ],
+        'Airport Express': [
+          'New Delhi', 'Shivaji Stadium', 'Dwarka Sector 21', 'Yashobhoomi Dwarka Sector 25'
+        ],
+        Aqua: [
+          'Noida Sector 51', 'Knowledge Park II', 'Pari Chowk', 'Alpha 1'
+        ],
+        'Rapid Metro': [
+          'Sikandarpur', 'Micromax Moulsari Avenue', 'IndusInd Bank Cyber City'
+        ]
+      };
+
+      const MAJOR_HUBS = new Set([
+        'Rajiv Chowk', 'Central Secretariat', 'Kashmere Gate', 'Hauz Khas',
+        'Mandi House', 'Kalkaji Mandir', 'Noida Sector 62', 'Noida Electronic City',
+        'Sikandarpur', 'Yamuna Bank', 'Lajpat Nagar', 'New Delhi', 'Botanical Garden',
+        'Janakpuri West', 'Rajouri Garden', 'Nehru Place', 'IFFCO Chowk',
+        'Millennium City Centre Gurugram', 'Dilli Haat - INA', 'Barakhamba Road'
+      ]);
+
+      const GRAPH = {};
+      const STATION_LINES = {};
+
+      function addEdge(u, v, line, time) {
+        if (!GRAPH[u]) GRAPH[u] = [];
+        if (!GRAPH[v]) GRAPH[v] = [];
+        if (!STATION_LINES[u]) STATION_LINES[u] = new Set();
+        if (!STATION_LINES[v]) STATION_LINES[v] = new Set();
+        GRAPH[u].push({ to: v, line: line, time: time });
+        GRAPH[v].push({ to: u, line: line, time: time });
+        STATION_LINES[u].add(line);
+        STATION_LINES[v].add(line);
+      }
+
+      Object.keys(METRO_LINES).forEach(function (rawLine) {
+        const line = rawLine === 'BlueBranch' ? 'Blue' : rawLine;
+        const stations = METRO_LINES[rawLine];
+        const hopTime = line === 'Airport Express' ? 6 : (line === 'Aqua' ? 4 : 2.5);
+        for (let i = 0; i < stations.length - 1; i++) {
+          addEdge(stations[i], stations[i + 1], line, hopTime);
+        }
+      });
+      // Pedestrian transfer between Blue (Noida Sector 52) and Aqua (Noida Sector 51)
+      addEdge('Noida Sector 52', 'Noida Sector 51', 'Walkway', 8);
+
+      const ALL_STATIONS = Object.keys(GRAPH).sort();
+
+      // =========================================================================
+      // 2. EMBEDDED 42-EVENT DELHI NCR DATASPACE (OCT 2026 – MAR 2027)
+      // =========================================================================
+      const EVENTS = [
+        {
+          id: 'LP-001', name: 'IIT Delhi Rendezvous 2026 — Pro Night', type: 'College Fest',
+          venue: 'IIT Delhi Campus', start_date: '2026-10-10', end_date: '2026-10-10',
+          start_time: '11:00', end_time: '22:00', crowd: 28000, sig: 'Late_Evening_Crest',
+          primary_station: 'IIT', primary_line: 'Magenta', primary_peak_30m: 9547,
+          secondary_station: 'Hauz Khas', secondary_peak_30m: 3878,
+          reroute_station: 'Green Park', reroute_line: 'Yellow', reroute_walk: 19,
+          downstream: 'Hauz Khas', lag: 6, weather: 'None'
+        },
+        {
+          id: 'LP-002', name: 'Vedanta Delhi Half Marathon 2026', type: 'Sports Match',
+          venue: 'JLN Stadium', start_date: '2026-10-18', end_date: '2026-10-18',
+          start_time: '05:30', end_time: '10:30', crowd: 36000, sig: 'Rolling_Staggered',
+          primary_station: 'JLN Stadium', primary_line: 'Violet', primary_peak_30m: 4942,
+          secondary_station: 'Jangpura', secondary_peak_30m: 1797,
+          reroute_station: 'Jor Bagh', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Central Secretariat', lag: 12, weather: 'None'
+        },
+        {
+          id: 'LP-003', name: 'Navratri & Dussehra Ramlila Maidan Finale', type: 'Cultural Mela',
+          venue: 'Ramlila Maidan / Red Fort Grounds', start_date: '2026-10-19', end_date: '2026-10-19',
+          start_time: '16:00', end_time: '21:30', crowd: 55000, sig: 'Late_Evening_Crest',
+          primary_station: 'Lal Quila', primary_line: 'Violet', primary_peak_30m: 11800,
+          secondary_station: 'Chandni Chowk', secondary_peak_30m: 6200,
+          reroute_station: 'Delhi Gate', reroute_line: 'Violet', reroute_walk: 15,
+          downstream: 'Kashmere Gate', lag: 7, weather: 'None'
+        },
+        {
+          id: 'LP-004', name: 'Dil-Luminati / Mega Stadium Concert (Pilot Benchmark)', type: 'Concert',
+          venue: 'JLN Stadium', start_date: '2026-10-30', end_date: '2026-10-30',
+          start_time: '18:30', end_time: '22:00', crowd: 70000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'JLN Stadium', primary_line: 'Violet', primary_peak_30m: 20706,
+          secondary_station: 'Jangpura', secondary_peak_30m: 6699,
+          reroute_station: 'Jor Bagh', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Central Secretariat', lag: 12, weather: 'IMD_Rain_Alert'
+        },
+        {
+          id: 'LP-005', name: 'Zomaland Delhi 2026 — Food & Music Fest', type: 'Cultural Mela',
+          venue: 'JLN Stadium Grounds', start_date: '2026-11-08', end_date: '2026-11-08',
+          start_time: '12:00', end_time: '22:00', crowd: 30000, sig: 'Late_Evening_Crest',
+          primary_station: 'JLN Stadium', primary_line: 'Violet', primary_peak_30m: 7690,
+          secondary_station: 'Jangpura', secondary_peak_30m: 2488,
+          reroute_station: 'Jor Bagh', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Central Secretariat', lag: 12, weather: 'None'
+        },
+        {
+          id: 'LP-006', name: 'India vs New Zealand T20I International', type: 'Sports Match',
+          venue: 'Arun Jaitley Stadium', start_date: '2026-11-12', end_date: '2026-11-12',
+          start_time: '19:00', end_time: '22:30', crowd: 41000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'Delhi Gate', primary_line: 'Violet', primary_peak_30m: 12689,
+          secondary_station: 'ITO', secondary_peak_30m: 5321,
+          reroute_station: 'Mandi House', reroute_line: 'Blue', reroute_walk: 19,
+          downstream: 'Mandi House', lag: 8, weather: 'Severe_AQI'
+        },
+        {
+          id: 'LP-007', name: 'IITF 2026 — Business Visitor Days', type: 'Trade Expo',
+          venue: 'Bharat Mandapam (Pragati Maidan)', start_date: '2026-11-14', end_date: '2026-11-18',
+          start_time: '09:30', end_time: '19:30', crowd: 42000, sig: 'Rolling_Staggered',
+          primary_station: 'Supreme Court', primary_line: 'Blue', primary_peak_30m: 5612,
+          secondary_station: 'Mandi House', secondary_peak_30m: 2104,
+          reroute_station: 'ITO', reroute_line: 'Violet', reroute_walk: 18,
+          downstream: 'Mandi House', lag: 7, weather: 'Severe_AQI'
+        },
+        {
+          id: 'LP-008', name: 'India International Trade Fair (IITF) 2026 — Public Weekend', type: 'Trade Expo',
+          venue: 'Bharat Mandapam (Pragati Maidan)', start_date: '2026-11-21', end_date: '2026-11-22',
+          start_time: '09:30', end_time: '19:30', crowd: 110000, sig: 'Rolling_Staggered',
+          primary_station: 'Supreme Court', primary_line: 'Blue', primary_peak_30m: 15856,
+          secondary_station: 'Mandi House', secondary_peak_30m: 5946,
+          reroute_station: 'ITO', reroute_line: 'Violet', reroute_walk: 18,
+          downstream: 'Mandi House', lag: 7, weather: 'Severe_AQI'
+        },
+        {
+          id: 'LP-009', name: 'Arijit Singh Live Arena Tour', type: 'Concert',
+          venue: 'JLN Stadium', start_date: '2026-11-21', end_date: '2026-11-21',
+          start_time: '19:00', end_time: '22:15', crowd: 52000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'JLN Stadium', primary_line: 'Violet', primary_peak_30m: 14113,
+          secondary_station: 'Jangpura', secondary_peak_30m: 4845,
+          reroute_station: 'Jor Bagh', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Central Secretariat', lag: 12, weather: 'Severe_AQI'
+        },
+        {
+          id: 'LP-010', name: 'CAT 2026 National Exam — Slot 2 & 3', type: 'National Exam',
+          venue: 'Sarita Vihar / Mohan Coop Test Hub', start_date: '2026-11-29', end_date: '2026-11-29',
+          start_time: '12:30', end_time: '18:30', crowd: 14000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Mohan Estate', primary_line: 'Violet', primary_peak_30m: 4892,
+          secondary_station: 'Sarita Vihar', secondary_peak_30m: 1398,
+          reroute_station: 'Tughlakabad', reroute_line: 'Violet', reroute_walk: 16,
+          downstream: 'Kalkaji Mandir', lag: 11, weather: 'None'
+        },
+        {
+          id: 'LP-011', name: 'Delhi Comic Con 2026', type: 'Trade Expo',
+          venue: 'NSIC Exhibition Grounds, Okhla', start_date: '2026-12-05', end_date: '2026-12-06',
+          start_time: '11:00', end_time: '20:00', crowd: 32000, sig: 'Rolling_Staggered',
+          primary_station: 'Okhla NSIC', primary_line: 'Magenta', primary_peak_30m: 6032,
+          secondary_station: 'Kalkaji Mandir', secondary_peak_30m: 2193,
+          reroute_station: 'Govindpuri', reroute_line: 'Violet', reroute_walk: 14,
+          downstream: 'Kalkaji Mandir', lag: 5, weather: 'None'
+        },
+        {
+          id: 'LP-012', name: 'CLAT 2027 — North Campus Centres', type: 'National Exam',
+          venue: 'Faculty of Law, DU', start_date: '2026-12-06', end_date: '2026-12-06',
+          start_time: '14:00', end_time: '16:00', crowd: 11000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Vishwavidyalaya', primary_line: 'Yellow', primary_peak_30m: 4428,
+          secondary_station: 'GTB Nagar', secondary_peak_30m: 1077,
+          reroute_station: 'Vidhan Sabha', reroute_line: 'Yellow', reroute_walk: 16,
+          downstream: 'Kashmere Gate', lag: 9, weather: 'None'
+        },
+        {
+          id: 'LP-013', name: 'Smart India Hackathon 2026 — Nodal Finale', type: 'Workshop',
+          venue: 'IIT Delhi / NSUT Nodal Centres', start_date: '2026-12-11', end_date: '2026-12-12',
+          start_time: '09:00', end_time: '19:00', crowd: 6500, sig: 'Scheduled_Workshop_Burst',
+          primary_station: 'IIT', primary_line: 'Magenta', primary_peak_30m: 2600,
+          secondary_station: 'Hauz Khas', secondary_peak_30m: 1100,
+          reroute_station: 'Green Park', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Hauz Khas', lag: 6, weather: 'None'
+        },
+        {
+          id: 'LP-014', name: 'Pro Kabaddi League (PKL) — Dabang Delhi Home Leg', type: 'Sports Match',
+          venue: 'Thyagaraj Sports Complex', start_date: '2026-12-12', end_date: '2026-12-12',
+          start_time: '19:30', end_time: '22:00', crowd: 15000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'Dilli Haat - INA', primary_line: 'Yellow', primary_peak_30m: 5400,
+          secondary_station: 'South Extension', secondary_peak_30m: 1900,
+          reroute_station: 'AIIMS', reroute_line: 'Yellow', reroute_walk: 15,
+          downstream: 'Hauz Khas', lag: 8, weather: 'None'
+        },
+        {
+          id: 'LP-015', name: 'Google DevFest New Delhi 2026', type: 'Workshop',
+          venue: 'Siri Fort Auditorium', start_date: '2026-12-13', end_date: '2026-12-13',
+          start_time: '09:30', end_time: '17:30', crowd: 4500, sig: 'Scheduled_Workshop_Burst',
+          primary_station: 'Green Park', primary_line: 'Yellow', primary_peak_30m: 1465,
+          secondary_station: 'Panchsheel Park', secondary_peak_30m: 808,
+          reroute_station: 'Hauz Khas', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Hauz Khas', lag: 6, weather: 'None'
+        },
+        {
+          id: 'LP-016', name: 'Jashn-e-Rekhta 2026 — Evening Mushaira', type: 'Cultural Mela',
+          venue: 'JLN Stadium Lawns', start_date: '2026-12-13', end_date: '2026-12-13',
+          start_time: '11:00', end_time: '21:30', crowd: 38000, sig: 'Late_Evening_Crest',
+          primary_station: 'JLN Stadium', primary_line: 'Violet', primary_peak_30m: 10253,
+          secondary_station: 'Jangpura', secondary_peak_30m: 3317,
+          reroute_station: 'Jor Bagh', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Central Secretariat', lag: 12, weather: 'None'
+        },
+        {
+          id: 'LP-017', name: 'Cement & Infrastructure Expo 2026', type: 'Trade Expo',
+          venue: 'India Expo Mart, Greater Noida', start_date: '2026-12-17', end_date: '2026-12-19',
+          start_time: '10:00', end_time: '18:00', crowd: 22000, sig: 'Rolling_Staggered',
+          primary_station: 'Knowledge Park II', primary_line: 'Aqua', primary_peak_30m: 3200,
+          secondary_station: 'Pari Chowk', secondary_peak_30m: 900,
+          reroute_station: 'Alpha 1', reroute_line: 'Aqua', reroute_walk: 18,
+          downstream: 'Noida Sector 52', lag: 30, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-018', name: 'Sunburn Arena NCR — Winter Edition', type: 'Concert',
+          venue: 'Leisure Valley Ground, Gurugram', start_date: '2026-12-19', end_date: '2026-12-19',
+          start_time: '16:00', end_time: '22:00', crowd: 28000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'IFFCO Chowk', primary_line: 'Yellow', primary_peak_30m: 5605,
+          secondary_station: 'Millennium City Centre Gurugram', secondary_peak_30m: 2156,
+          reroute_station: 'MG Road', reroute_line: 'Yellow', reroute_walk: 20,
+          downstream: 'Hauz Khas', lag: 24, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-019', name: 'SSC CGL Tier-II Exam Hub', type: 'National Exam',
+          venue: 'Dwarka Sector 9 Test Centres', start_date: '2026-12-20', end_date: '2026-12-20',
+          start_time: '09:00', end_time: '17:00', crowd: 13000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Dwarka Sector 9', primary_line: 'Blue', primary_peak_30m: 4564,
+          secondary_station: 'Dwarka Sector 10', secondary_peak_30m: 1660,
+          reroute_station: 'Dwarka Sector 8', reroute_line: 'Blue', reroute_walk: 15,
+          downstream: 'Janakpuri West', lag: 14, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-020', name: 'Dilli Haat Christmas & Winter Carnival', type: 'Cultural Mela',
+          venue: 'Dilli Haat INA', start_date: '2026-12-25', end_date: '2026-12-27',
+          start_time: '11:00', end_time: '21:30', crowd: 26000, sig: 'Rolling_Staggered',
+          primary_station: 'Dilli Haat - INA', primary_line: 'Yellow', primary_peak_30m: 5394,
+          secondary_station: 'South Extension', secondary_peak_30m: 968,
+          reroute_station: 'AIIMS', reroute_line: 'Yellow', reroute_walk: 14,
+          downstream: 'Hauz Khas', lag: 8, weather: 'None'
+        },
+        {
+          id: 'LP-021', name: 'New Delhi World Book Fair 2027 — Weekend', type: 'Trade Expo',
+          venue: 'Bharat Mandapam', start_date: '2027-01-16', end_date: '2027-01-17',
+          start_time: '11:00', end_time: '20:00', crowd: 65000, sig: 'Rolling_Staggered',
+          primary_station: 'Supreme Court', primary_line: 'Blue', primary_peak_30m: 10501,
+          secondary_station: 'Mandi House', secondary_peak_30m: 3500,
+          reroute_station: 'ITO', reroute_line: 'Violet', reroute_walk: 18,
+          downstream: 'Mandi House', lag: 7, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-022', name: 'India Open Super 750 Badminton Finals', type: 'Sports Match',
+          venue: 'KD Jadhav Indoor Hall, IG Stadium', start_date: '2027-01-17', end_date: '2027-01-17',
+          start_time: '12:00', end_time: '18:30', crowd: 14000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'Indraprastha', primary_line: 'Blue', primary_peak_30m: 4132,
+          secondary_station: 'ITO', secondary_peak_30m: 1418,
+          reroute_station: 'Supreme Court', reroute_line: 'Blue', reroute_walk: 17,
+          downstream: 'Mandi House', lag: 9, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-023', name: 'JEE Main 2027 (Session 1) — Shift 1', type: 'National Exam',
+          venue: 'iON Digital Zone Sector 62 Cluster', start_date: '2027-01-22', end_date: '2027-01-29',
+          start_time: '09:00', end_time: '12:00', crowd: 16000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Noida Electronic City', primary_line: 'Blue', primary_peak_30m: 4488,
+          secondary_station: 'Noida Sector 62', secondary_peak_30m: 2476,
+          reroute_station: 'Noida Sector 59', reroute_line: 'Blue', reroute_walk: 17,
+          downstream: 'Yamuna Bank', lag: 22, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-024', name: 'JEE Main 2027 (Session 1) — Shift 2', type: 'National Exam',
+          venue: 'iON Digital Zone Sector 62 Cluster', start_date: '2027-01-22', end_date: '2027-01-29',
+          start_time: '15:00', end_time: '18:00', crowd: 16000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Noida Electronic City', primary_line: 'Blue', primary_peak_30m: 4603,
+          secondary_station: 'Noida Sector 62', secondary_peak_30m: 2539,
+          reroute_station: 'Noida Sector 59', reroute_line: 'Blue', reroute_walk: 17,
+          downstream: 'Yamuna Bank', lag: 22, weather: 'None'
+        },
+        {
+          id: 'LP-025', name: 'Republic Day Parade & Kartavya Path Dispersal 2027', type: 'Civic',
+          venue: 'Kartavya Path / India Gate', start_date: '2027-01-26', end_date: '2027-01-26',
+          start_time: '09:30', end_time: '12:30', crowd: 95000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'Central Secretariat', primary_line: 'Yellow', primary_peak_30m: 20450,
+          secondary_station: 'Udyog Bhawan', secondary_peak_30m: 10225,
+          reroute_station: 'Patel Chowk', reroute_line: 'Yellow', reroute_walk: 16,
+          downstream: 'Rajiv Chowk', lag: 8, weather: 'Dense_Fog_Alert'
+        },
+        {
+          id: 'LP-026', name: 'India AI & DeepTech Summit 2027', type: 'Workshop',
+          venue: 'Yashobhoomi IICC Dwarka', start_date: '2027-01-28', end_date: '2027-01-29',
+          start_time: '09:30', end_time: '18:00', crowd: 18000, sig: 'Scheduled_Workshop_Burst',
+          primary_station: 'Yashobhoomi Dwarka Sector 25', primary_line: 'Airport Express', primary_peak_30m: 4400,
+          secondary_station: 'Dwarka Sector 21', secondary_peak_30m: 1400,
+          reroute_station: 'Dwarka Sector 21', reroute_line: 'Blue', reroute_walk: 16,
+          downstream: 'New Delhi', lag: 22, weather: 'None'
+        },
+        {
+          id: 'LP-027', name: 'IIIT-Delhi Odyssey 2027 — Cultural Night', type: 'College Fest',
+          venue: 'IIIT-Delhi, Okhla Phase III', start_date: '2027-01-30', end_date: '2027-01-30',
+          start_time: '11:00', end_time: '21:30', crowd: 16000, sig: 'Late_Evening_Crest',
+          primary_station: 'Govindpuri', primary_line: 'Violet', primary_peak_30m: 5636,
+          secondary_station: 'Harkesh Nagar Okhla', secondary_peak_30m: 1823,
+          reroute_station: 'Okhla NSIC', reroute_line: 'Magenta', reroute_walk: 15,
+          downstream: 'Kalkaji Mandir', lag: 6, weather: 'None'
+        },
+        {
+          id: 'LP-028', name: 'Bharat Mobility Global Expo 2027 (Bharat Mandapam)', type: 'Trade Expo',
+          venue: 'Bharat Mandapam', start_date: '2027-02-04', end_date: '2027-02-09',
+          start_time: '10:00', end_time: '18:30', crowd: 85000, sig: 'Rolling_Staggered',
+          primary_station: 'Supreme Court', primary_line: 'Blue', primary_peak_30m: 11934,
+          secondary_station: 'Mandi House', secondary_peak_30m: 4590,
+          reroute_station: 'ITO', reroute_line: 'Violet', reroute_walk: 18,
+          downstream: 'Mandi House', lag: 7, weather: 'None'
+        },
+        {
+          id: 'LP-029', name: 'Bharat Mobility Expo 2027 (Yashobhoomi Wing)', type: 'Trade Expo',
+          venue: 'Yashobhoomi IICC Dwarka', start_date: '2027-02-04', end_date: '2027-02-09',
+          start_time: '10:00', end_time: '18:30', crowd: 45000, sig: 'Rolling_Staggered',
+          primary_station: 'Yashobhoomi Dwarka Sector 25', primary_line: 'Airport Express', primary_peak_30m: 7017,
+          secondary_station: 'Dwarka Sector 21', secondary_peak_30m: 1477,
+          reroute_station: 'Dwarka Sector 21', reroute_line: 'Blue', reroute_walk: 16,
+          downstream: 'New Delhi', lag: 22, weather: 'None'
+        },
+        {
+          id: 'LP-030', name: 'GATE 2027 — Morning & Afternoon Sessions', type: 'National Exam',
+          venue: 'Rohini Sector 10 Exam Cluster', start_date: '2027-02-06', end_date: '2027-02-07',
+          start_time: '09:30', end_time: '17:30', crowd: 15000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Rohini West', primary_line: 'Red', primary_peak_30m: 5049,
+          secondary_station: 'Rithala', secondary_peak_30m: 1633,
+          reroute_station: 'Pitampura', reroute_line: 'Red', reroute_walk: 16,
+          downstream: 'Netaji Subhash Place', lag: 9, weather: 'None'
+        },
+        {
+          id: 'LP-031', name: 'India Art Fair 2027 — Public Weekend', type: 'Trade Expo',
+          venue: 'NSIC Exhibition Grounds, Okhla', start_date: '2027-02-06', end_date: '2027-02-07',
+          start_time: '11:00', end_time: '19:30', crowd: 28000, sig: 'Rolling_Staggered',
+          primary_station: 'Okhla NSIC', primary_line: 'Magenta', primary_peak_30m: 3934,
+          secondary_station: 'Kalkaji Mandir', secondary_peak_30m: 1430,
+          reroute_station: 'Govindpuri', reroute_line: 'Violet', reroute_walk: 14,
+          downstream: 'Kalkaji Mandir', lag: 5, weather: 'None'
+        },
+        {
+          id: 'LP-032', name: 'ACREX India 2027 HVAC Expo', type: 'Trade Expo',
+          venue: 'India Expo Mart, Greater Noida', start_date: '2027-02-11', end_date: '2027-02-13',
+          start_time: '10:00', end_time: '18:00', crowd: 30000, sig: 'Rolling_Staggered',
+          primary_station: 'Knowledge Park II', primary_line: 'Aqua', primary_peak_30m: 4324,
+          secondary_station: 'Pari Chowk', secondary_peak_30m: 831,
+          reroute_station: 'Alpha 1', reroute_line: 'Aqua', reroute_walk: 19,
+          downstream: 'Noida Sector 52', lag: 32, weather: 'None'
+        },
+        {
+          id: 'LP-033', name: 'Surajkund International Crafts Mela — Weekend', type: 'Cultural Mela',
+          venue: 'Surajkund Grounds, Faridabad', start_date: '2027-02-13', end_date: '2027-02-14',
+          start_time: '10:30', end_time: '20:30', crowd: 75000, sig: 'Rolling_Staggered',
+          primary_station: 'Badarpur Border', primary_line: 'Violet', primary_peak_30m: 8568,
+          secondary_station: 'Tughlakabad', secondary_peak_30m: 2772,
+          reroute_station: 'Sarai', reroute_line: 'Violet', reroute_walk: 20,
+          downstream: 'Kalkaji Mandir', lag: 16, weather: 'None'
+        },
+        {
+          id: 'LP-034', name: 'Amrit Udyan (Mughal Gardens) — Peak Sunday', type: 'Cultural Mela',
+          venue: 'Rashtrapati Bhavan', start_date: '2027-02-14', end_date: '2027-02-14',
+          start_time: '10:00', end_time: '17:00', crowd: 48000, sig: 'Rolling_Staggered',
+          primary_station: 'Central Secretariat', primary_line: 'Yellow', primary_peak_30m: 7704,
+          secondary_station: 'Patel Chowk', secondary_peak_30m: 2889,
+          reroute_station: 'Udyog Bhawan', reroute_line: 'Yellow', reroute_walk: 15,
+          downstream: 'Rajiv Chowk', lag: 8, weather: 'None'
+        },
+        {
+          id: 'LP-035', name: 'CyberHub FinTech & Founders Conclave', type: 'Workshop',
+          venue: 'DLF CyberHub, Gurugram', start_date: '2027-02-19', end_date: '2027-02-19',
+          start_time: '10:00', end_time: '19:30', crowd: 15000, sig: 'Scheduled_Workshop_Burst',
+          primary_station: 'IndusInd Bank Cyber City', primary_line: 'Rapid Metro', primary_peak_30m: 3400,
+          secondary_station: 'Sikandarpur', secondary_peak_30m: 2600,
+          reroute_station: 'Micromax Moulsari Avenue', reroute_line: 'Rapid Metro', reroute_walk: 12,
+          downstream: 'Sikandarpur', lag: 8, weather: 'None'
+        },
+        {
+          id: 'LP-036', name: 'DTU Engifest 2027 — Main Concert Night', type: 'College Fest',
+          venue: 'Delhi Technological University', start_date: '2027-02-20', end_date: '2027-02-20',
+          start_time: '12:00', end_time: '21:30', crowd: 40000, sig: 'Late_Evening_Crest',
+          primary_station: 'Samaypur Badli', primary_line: 'Yellow', primary_peak_30m: 13708,
+          secondary_station: 'Rohini Sector 18-19', secondary_peak_30m: 4838,
+          reroute_station: 'Rithala', reroute_line: 'Red', reroute_walk: 22,
+          downstream: 'Azadpur', lag: 11, weather: 'None'
+        },
+        {
+          id: 'LP-037', name: 'SRCC Crossroads 2027 — Star Night', type: 'College Fest',
+          venue: 'SRCC, DU North Campus', start_date: '2027-02-27', end_date: '2027-02-27',
+          start_time: '10:00', end_time: '21:30', crowd: 35000, sig: 'Late_Evening_Crest',
+          primary_station: 'Vishwavidyalaya', primary_line: 'Yellow', primary_peak_30m: 14949,
+          secondary_station: 'GTB Nagar', secondary_peak_30m: 3636,
+          reroute_station: 'Vidhan Sabha', reroute_line: 'Yellow', reroute_walk: 18,
+          downstream: 'Kashmere Gate', lag: 9, weather: 'None'
+        },
+        {
+          id: 'LP-038', name: 'CBSE Class XII Board Exam — Major Paper Dispersal', type: 'National Exam',
+          venue: 'South & Central Delhi School Clusters', start_date: '2027-03-08', end_date: '2027-03-08',
+          start_time: '10:30', end_time: '13:30', crowd: 22000, sig: 'Bimodal_Shift_Pulse',
+          primary_station: 'Lajpat Nagar', primary_line: 'Violet', primary_peak_30m: 5800,
+          secondary_station: 'Moolchand', secondary_peak_30m: 2200,
+          reroute_station: 'South Extension', reroute_line: 'Pink', reroute_walk: 15,
+          downstream: 'Central Secretariat', lag: 10, weather: 'None'
+        },
+        {
+          id: 'LP-039', name: 'Hindu College Mecca 2027 — Closing Night', type: 'College Fest',
+          venue: 'Hindu College, DU North Campus', start_date: '2027-03-13', end_date: '2027-03-13',
+          start_time: '10:30', end_time: '21:00', crowd: 24000, sig: 'Late_Evening_Crest',
+          primary_station: 'Vishwavidyalaya', primary_line: 'Yellow', primary_peak_30m: 9193,
+          secondary_station: 'GTB Nagar', secondary_peak_30m: 2298,
+          reroute_station: 'Vidhan Sabha', reroute_line: 'Yellow', reroute_walk: 17,
+          downstream: 'Kashmere Gate', lag: 9, weather: 'None'
+        },
+        {
+          id: 'LP-040', name: 'IHGF Delhi Fair — Spring 2027', type: 'Trade Expo',
+          venue: 'India Expo Mart, Greater Noida', start_date: '2027-03-15', end_date: '2027-03-19',
+          start_time: '09:30', end_time: '18:00', crowd: 34000, sig: 'Rolling_Staggered',
+          primary_station: 'Knowledge Park II', primary_line: 'Aqua', primary_peak_30m: 4455,
+          secondary_station: 'Pari Chowk', secondary_peak_30m: 856,
+          reroute_station: 'Alpha 1', reroute_line: 'Aqua', reroute_walk: 19,
+          downstream: 'Noida Sector 52', lag: 32, weather: 'None'
+        },
+        {
+          id: 'LP-041', name: 'NSUT Moksha 2027 — Star Night', type: 'College Fest',
+          venue: 'NSUT Dwarka Sector 3', start_date: '2027-03-20', end_date: '2027-03-20',
+          start_time: '11:00', end_time: '21:30', crowd: 26000, sig: 'Late_Evening_Crest',
+          primary_station: 'Dwarka Mor', primary_line: 'Blue', primary_peak_30m: 9828,
+          secondary_station: 'Nawada', secondary_peak_30m: 2808,
+          reroute_station: 'Dwarka', reroute_line: 'Blue', reroute_walk: 18,
+          downstream: 'Janakpuri West', lag: 10, weather: 'None'
+        },
+        {
+          id: 'LP-042', name: 'IPL 2027 — Delhi Capitals Home Opener', type: 'Sports Match',
+          venue: 'Arun Jaitley Stadium', start_date: '2027-03-27', end_date: '2027-03-27',
+          start_time: '19:30', end_time: '23:00', crowd: 40000, sig: 'Sharp_Exit_Cliff',
+          primary_station: 'Delhi Gate', primary_line: 'Violet', primary_peak_30m: 12251,
+          secondary_station: 'ITO', secondary_peak_30m: 5137,
+          reroute_station: 'Mandi House', reroute_line: 'Blue', reroute_walk: 19,
+          downstream: 'Mandi House', lag: 8, weather: 'None'
+        }
+      ];
+
+      // =========================================================================
+      // 3. DIJKSTRA ROUTER & CROWD SURGE ENGINE
+      // =========================================================================
+      function toMinutes(hhmm) {
+        if (!hhmm || hhmm.indexOf(':') === -1) return 0;
+        const parts = hhmm.split(':');
+        return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      }
+
+      function fromMinutes(mins) {
+        const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+        const hh = String(Math.floor(m / 60)).padStart(2, '0');
+        const mm = String(m % 60).padStart(2, '0');
+        return hh + ':' + mm;
+      }
+
+      function isWeekend(dateStr) {
+        const d = new Date(dateStr + 'T12:00:00');
+        const day = d.getDay();
+        return day === 0 || day === 6;
+      }
+
+      function findMetroRoute(origin, dest, avoidLine) {
+        if (origin === dest) {
+          const defLine = Array.from(STATION_LINES[origin] || ['Yellow'])[0];
+          return {
+            totalNormalMin: 0,
+            path: [{ station: origin, line: defLine, arrOffsetMin: 0, isTransfer: false, fromLine: null }]
+          };
+        }
+
+        const dist = {};
+        const prev = {};
+        const pq = [];
+
+        const startKey = origin + '|START';
+        dist[startKey] = 0;
+        pq.push({ key: startKey, station: origin, line: 'START', cost: 0 });
+
+        let bestEndKey = null;
+        let bestEndCost = Infinity;
+
+        while (pq.length > 0) {
+          pq.sort(function (a, b) { return a.cost - b.cost; });
+          const curr = pq.shift();
+          if (curr.cost > (dist[curr.key] !== undefined ? dist[curr.key] : Infinity)) continue;
+          if (curr.station === dest) {
+            bestEndKey = curr.key;
+            bestEndCost = curr.cost;
+            break;
+          }
+
+          const neighbors = GRAPH[curr.station] || [];
+          for (let i = 0; i < neighbors.length; i++) {
+            const edge = neighbors[i];
+            if (avoidLine && edge.line === avoidLine) continue;
+            const isTransfer = curr.line !== 'START' && curr.line !== edge.line && edge.line !== 'Walkway' && curr.line !== 'Walkway';
+            const transferPenalty = isTransfer ? 6 : 0;
+            const nextCost = curr.cost + edge.time + transferPenalty;
+            const nextKey = edge.to + '|' + edge.line;
+
+            if (nextCost < (dist[nextKey] !== undefined ? dist[nextKey] : Infinity)) {
+              dist[nextKey] = nextCost;
+              prev[nextKey] = {
+                fromKey: curr.key,
+                fromLine: curr.line,
+                isTransfer: isTransfer
+              };
+              pq.push({ key: nextKey, station: edge.to, line: edge.line, cost: nextCost });
+            }
+          }
+        }
+
+        if (!bestEndKey) return null;
+
+        const steps = [];
+        let curKey = bestEndKey;
+        while (curKey) {
+          const splitIdx = curKey.lastIndexOf('|');
+          const st = curKey.slice(0, splitIdx);
+          const ln = curKey.slice(splitIdx + 1);
+          const p = prev[curKey];
+          steps.push({
+            station: st,
+            line: ln === 'START' ? (steps.length > 0 ? steps[steps.length - 1].line : 'Yellow') : ln,
+            arrOffsetMin: Math.round(dist[curKey]),
+            isTransfer: p ? p.isTransfer : false,
+            fromLine: p ? p.fromLine : null
+          });
+          curKey = p ? p.fromKey : null;
+        }
+        steps.reverse();
+        if (steps.length > 1) {
+          steps[0].line = steps[1].line === 'Walkway'
+            ? Array.from(STATION_LINES[origin])[0]
+            : steps[1].line;
+        }
+        return { totalNormalMin: Math.round(bestEndCost), path: steps };
+      }
+
+      function getEventsForDate(dateStr) {
+        return EVENTS.filter(function (ev) {
+          return dateStr >= ev.start_date && dateStr <= ev.end_date;
+        });
+      }
+
+      function getBaselineLoad(station, dateStr, timeMin) {
+        const weekend = isWeekend(dateStr);
+        const isHub = MAJOR_HUBS.has(station);
+        const h = (timeMin % 1440) / 60;
+        if (h < 5.5 || h > 23.5) return 12;
+
+        if (weekend) {
+          const eve = Math.exp(-Math.pow((h - 18.0) / 3.2, 2));
+          return Math.round((isHub ? 32 : 20) + eve * (isHub ? 32 : 20));
+        }
+        // Weekday office rush: 08:15-10:15 & 17:30-20:00
+        const amRush = Math.exp(-Math.pow((h - 9.25) / 1.15, 2));
+        const pmRush = Math.exp(-Math.pow((h - 18.6) / 1.35, 2));
+        return Math.round((isHub ? 32 : 20) + Math.max(amRush, pmRush) * (isHub ? 62 : 36));
+      }
+
+      function getStationSafeCap30m(station) {
+        if (['Rajiv Chowk', 'Central Secretariat', 'Kashmere Gate', 'Hauz Khas', 'Mandi House'].indexOf(station) !== -1) {
+          return 14000;
+        }
+        return MAJOR_HUBS.has(station) ? 11000 : 8500;
+      }
+
+      function getEventCurveFactor(ev, timeMin) {
+        const startM = toMinutes(ev.start_time);
+        const endM = toMinutes(ev.end_time);
+        const sig = ev.sig || 'Rolling_Staggered';
+
+        if (sig === 'Sharp_Exit_Cliff') {
+          const ingress = Math.exp(-Math.pow((timeMin - (startM - 35)) / 40, 2)) * 0.45;
+          let egress = 0;
+          if (timeMin >= endM - 10 && timeMin <= endM + 75) {
+            egress = Math.exp(-Math.pow((timeMin - (endM + 14)) / 22, 2));
+          }
+          return Math.max(ingress, egress);
+        }
+        if (sig === 'Bimodal_Shift_Pulse') {
+          const ingress = Math.exp(-Math.pow((timeMin - (startM - 45)) / 26, 2)) * 0.85;
+          const egress = Math.exp(-Math.pow((timeMin - (endM + 12)) / 24, 2));
+          return Math.max(ingress, egress);
+        }
+        if (sig === 'Late_Evening_Crest') {
+          const afternoon = (timeMin >= startM + 180 && timeMin <= endM) ? 0.35 : 0;
+          const crest = Math.exp(-Math.pow((timeMin - (endM + 10)) / 26, 2));
+          return Math.max(afternoon, crest);
+        }
+        if (sig === 'Scheduled_Workshop_Burst') {
+          const ingress = Math.exp(-Math.pow((timeMin - (startM - 25)) / 20, 2)) * 0.75;
+          const egress = Math.exp(-Math.pow((timeMin - (endM + 10)) / 20, 2)) * 0.95;
+          return Math.max(ingress, egress);
+        }
+        if (timeMin >= startM - 30 && timeMin <= endM + 45) {
+          return (timeMin >= endM - 150 && timeMin <= endM + 20) ? 0.90 : 0.55;
+        }
+        return 0;
+      }
+
+      function getWeatherInfo(flag) {
+        if (flag === 'IMD_Rain_Alert') return { mult: 1.20, frictionMin: 5, label: 'IMD Rain Alert' };
+        if (flag === 'Dense_Fog_Alert') return { mult: 1.15, frictionMin: 3, label: 'Dense Fog Alert' };
+        if (flag === 'Severe_AQI') return { mult: 1.05, frictionMin: 1, label: 'Severe AQI' };
+        return { mult: 1.0, frictionMin: 0, label: 'Clear' };
+      }
+
+      function evaluateStationAtTime(station, dateStr, timeMin) {
+        const baselinePct = getBaselineLoad(station, dateStr, timeMin);
+        const dayEvents = getEventsForDate(dateStr);
+        const safeCap = getStationSafeCap30m(station);
+
+        let eventSurgePct = 0;
+        let weatherMult = 1.0;
+        let weatherFriction = 0;
+        let weatherLabel = 'Clear';
+        const hits = [];
+
+        for (let i = 0; i < dayEvents.length; i++) {
+          const ev = dayEvents[i];
+          const w = getWeatherInfo(ev.weather);
+          let role = null;
+          let peakRiders = 0;
+          let evalTime = timeMin;
+
+          if (ev.primary_station === station) {
+            role = 'primary';
+            peakRiders = ev.primary_peak_30m;
+          } else if (ev.secondary_station === station) {
+            role = 'secondary';
+            peakRiders = ev.secondary_peak_30m;
+          } else if (ev.downstream === station) {
+            role = 'downstream';
+            evalTime = timeMin - (ev.lag || 10);
+            peakRiders = Math.round(ev.primary_peak_30m * 0.60);
+          }
+
+          if (role) {
+            const factor = getEventCurveFactor(ev, evalTime);
+            if (factor > 0.08) {
+              const ridersNow = Math.round(peakRiders * factor);
+              const addedPct = Math.round((ridersNow / safeCap) * 100);
+              eventSurgePct += addedPct;
+              if (w.mult > weatherMult) {
+                weatherMult = w.mult;
+                weatherFriction = w.frictionMin;
+                weatherLabel = w.label;
+              }
+              hits.push({ event: ev, role: role, ridersNow: ridersNow, addedPct: addedPct });
+            }
+          }
+        }
+
+        const totalLoadPct = Math.min(240, Math.round((baselinePct + eventSurgePct) * weatherMult));
+        let queueMin = 0;
+        let skippedTrains = 0;
+
+        if (totalLoadPct >= 140) {
+          queueMin = Math.round(16 + (totalLoadPct - 140) * 0.35 + weatherFriction);
+          skippedTrains = totalLoadPct >= 175 ? 3 : 2;
+        } else if (totalLoadPct >= 100) {
+          queueMin = Math.round(6 + (totalLoadPct - 100) * 0.25 + Math.floor(weatherFriction / 2));
+          skippedTrains = totalLoadPct >= 122 ? 2 : 1;
+        } else if (totalLoadPct >= 78) {
+          queueMin = Math.round(2 + (totalLoadPct - 78) * 0.14);
+          skippedTrains = totalLoadPct >= 90 ? 1 : 0;
+        }
+
+        return {
+          station: station,
+          baselinePct: baselinePct,
+          eventSurgePct: Math.max(0, totalLoadPct - baselinePct),
+          totalLoadPct: totalLoadPct,
+          queueMin: queueMin,
+          skippedTrains: skippedTrains,
+          weatherLabel: weatherLabel,
+          hits: hits
+        };
+      }
+
+      function evaluateTrip(origin, dest, dateStr, depTimeMin, avoidLine) {
+        const route = findMetroRoute(origin, dest, avoidLine);
+        if (!route) return null;
+
+        let cumulativeDelay = 0;
+        let totalQueueMin = 0;
+        let maxSkipped = 0;
+        let worstStop = null;
+        const stopReports = [];
+
+        route.path.forEach(function (step, idx) {
+          const isOrigin = idx === 0;
+          const isDest = idx === route.path.length - 1;
+          const isCriticalPoint = isOrigin || isDest || step.isTransfer;
+          const arrMin = depTimeMin + step.arrOffsetMin + cumulativeDelay;
+          const evRes = evaluateStationAtTime(step.station, dateStr, arrMin);
+
+          let stopDelay = 0;
+          if (isOrigin) {
+            stopDelay = evRes.queueMin + evRes.skippedTrains * 3;
+            totalQueueMin += evRes.queueMin;
+          } else if (step.isTransfer) {
+            stopDelay = Math.round(evRes.queueMin * 0.65) + evRes.skippedTrains * 3;
+            totalQueueMin += Math.round(evRes.queueMin * 0.5);
+          } else if (isDest && evRes.totalLoadPct > 110) {
+            stopDelay = Math.round(evRes.queueMin * 0.3);
+          }
+
+          cumulativeDelay += stopDelay;
+          if (evRes.skippedTrains > maxSkipped && (isOrigin || step.isTransfer)) {
+            maxSkipped = evRes.skippedTrains;
+          }
+
+          const report = Object.assign({}, step, evRes, {
+            arrMin: arrMin,
+            stopDelay: stopDelay,
+            isOrigin: isOrigin,
+            isDest: isDest,
+            isCriticalPoint: isCriticalPoint
+          });
+          stopReports.push(report);
+
+          if (!worstStop || (isCriticalPoint && report.totalLoadPct > worstStop.totalLoadPct)) {
+            worstStop = report;
+          }
+        });
+
+        if (!worstStop) worstStop = stopReports[0];
+
+        const allHits = [];
+        stopReports.forEach(function (s) {
+          s.hits.forEach(function (h) { allHits.push(h); });
+        });
+        allHits.sort(function (a, b) { return b.addedPct - a.addedPct; });
+
+        return {
+          origin: origin,
+          dest: dest,
+          dateStr: dateStr,
+          depTimeMin: depTimeMin,
+          totalNormalMin: route.totalNormalMin,
+          totalRealMin: route.totalNormalMin + cumulativeDelay,
+          extraDelayMin: cumulativeDelay,
+          totalQueueMin: totalQueueMin,
+          maxSkipped: maxSkipped,
+          worstStop: worstStop,
+          stopReports: stopReports,
+          primaryHitEvent: allHits.length > 0 ? allHits[0].event : null
+        };
+      }
+
+      // =========================================================================
+      // 4. UI STATE, PRESETS & RENDERERS
+      // =========================================================================
+      const PRESETS = {
+        jln_concert: { origin: 'JLN Stadium', dest: 'Rajiv Chowk', date: '2026-10-30', time: '22:00', avoidLine: '' },
+        jee_clash:   { origin: 'Noida Electronic City', dest: 'Rajiv Chowk', date: '2027-01-22', time: '18:00', avoidLine: '' },
+        srcc_fest:   { origin: 'Vishwavidyalaya', dest: 'Hauz Khas', date: '2027-02-27', time: '21:30', avoidLine: '' },
+        normal_rush: { origin: 'Saket', dest: 'Barakhamba Road', date: '2026-12-09', time: '18:30', avoidLine: '' }
+      };
+
+      let appState = Object.assign({}, PRESETS.jln_concert, { activePreset: 'jln_concert' });
+
+      function getSeverity(pct) {
+        if (pct >= 130) return { hex: '#EE1111', label: 'SEVERE CONGESTION — AVOID WINDOW' };
+        if (pct >= 85)  return { hex: '#FFC40D', label: 'MODERATE DELAY EXPECTED' };
+        return { hex: '#00A300', label: 'CLEAR TO BOARD' };
+      }
+
+      function renderLineBadge(line) {
+        const bg = LINE_COLORS[line] || '#555555';
+        const fg = line === 'Yellow' ? '#1D1D1D' : '#FFFFFF';
+        return '<span class="inline-block font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5" style="background:' + bg + '; color:' + fg + '">' + line + '</span>';
+      }
+
+      function populateDropdowns() {
+        const optionsHtml = ALL_STATIONS.map(function (st) {
+          const abbrs = Array.from(STATION_LINES[st])
+            .filter(function (l) { return l !== 'Walkway'; })
+            .map(function (l) { return LINE_ABBR[l] || l; })
+            .join('/');
+          return '<option value="' + st + '">' + st + ' [' + abbrs + ']</option>';
+        }).join('');
+
+        document.getElementById('originSelect').innerHTML = optionsHtml;
+        document.getElementById('destSelect').innerHTML = optionsHtml;
+      }
+
+      function syncInputsFromState() {
+        document.getElementById('originSelect').value = appState.origin;
+        document.getElementById('destSelect').value = appState.dest;
+        document.getElementById('dateInput').value = appState.date;
+        document.getElementById('timeInput').value = appState.time;
+        document.getElementById('avoidLineSelect').value = appState.avoidLine;
+
+        const btns = document.querySelectorAll('.preset-btn');
+        btns.forEach(function (btn) {
+          const isActive = btn.getAttribute('data-preset') === appState.activePreset;
+          btn.style.borderColor = isActive ? '#2D89EF' : '#3D3D3D';
+          btn.style.color = isActive ? '#FFFFFF' : '#A6A6A6';
+        });
+      }
+
+      function readInputsToState() {
+        appState.origin = document.getElementById('originSelect').value;
+        appState.dest = document.getElementById('destSelect').value;
+        appState.date = document.getElementById('dateInput').value;
+        appState.time = document.getElementById('timeInput').value;
+        appState.avoidLine = document.getElementById('avoidLineSelect').value;
+      }
+
+      function runForecast() {
+        readInputsToState();
+        const depMin = toMinutes(appState.time);
+        const trip = evaluateTrip(appState.origin, appState.dest, appState.date, depMin, appState.avoidLine);
+
+        document.getElementById('eventsDateBadge').textContent = appState.date || '—';
+
+        if (!trip) {
+          document.getElementById('activeEventsContainer').innerHTML = '';
+          const rc = document.getElementById('realityCheckCard');
+          rc.style.borderLeftColor = '#EE1111';
+          rc.innerHTML =
+            '<div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-statusCrit mb-2">ROUTING BLOCKED</div>' +
+            '<h3 class="font-serif text-2xl font-bold text-white">No connected metro path found while avoiding ' + appState.avoidLine + ' Line.</h3>' +
+            '<p class="font-serif text-base text-inkSecondary mt-2">Switch Route Filter back to "Fastest Route (Auto)" to evaluate this corridor.</p>';
+          document.getElementById('decisionGrid').innerHTML = '';
+          return;
+        }
+
+        renderActiveEvents(trip);
+        renderRealityCheck(trip);
+        renderDecisionSummary(trip);
+      }
+
+      // SECTION 1: CURRENT EVENTS GOING ON
+      function renderActiveEvents(trip) {
+        const container = document.getElementById('activeEventsContainer');
+        const dayEvents = getEventsForDate(appState.date);
+        const routeStations = new Set(trip.stopReports.map(function (s) { return s.station; }));
+
+        if (dayEvents.length === 0) {
+          container.innerHTML =
+            '<div class="bg-surface border border-hairline px-5 py-4 font-serif text-sm text-inkSecondary">' +
+            'No major scheduled Delhi NCR events on this date — standard weekday/weekend baseline rush applies.' +
+            '</div>';
+          return;
+        }
+
+        const sorted = dayEvents.slice().sort(function (a, b) {
+          const aHit = (routeStations.has(a.primary_station) || routeStations.has(a.secondary_station) || routeStations.has(a.downstream)) ? 1 : 0;
+          const bHit = (routeStations.has(b.primary_station) || routeStations.has(b.secondary_station) || routeStations.has(b.downstream)) ? 1 : 0;
+          return bHit - aHit;
+        });
+
+        container.innerHTML = sorted.map(function (ev) {
+          const affectsRoute = routeStations.has(ev.primary_station) || routeStations.has(ev.secondary_station) || routeStations.has(ev.downstream);
+          const tagColor = affectsRoute ? (ev.primary_peak_30m >= 10000 ? '#EE1111' : '#FFC40D') : '#A6A6A6';
+          const tagText = affectsRoute ? 'AFFECTS YOUR ROUTE' : 'OTHER CORRIDOR';
+          const weatherHtml = (ev.weather && ev.weather !== 'None')
+            ? '<span class="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 bg-recessed border border-statusWarn text-statusWarn">' + ev.weather.replace(/_/g, ' ') + '</span>'
+            : '';
+
+          return (
+            '<div class="bg-surface border border-hairline px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="' + (affectsRoute ? 'border-left: 4px solid ' + tagColor + ';' : '') + '">' +
+              '<div class="space-y-1">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="font-serif text-base font-bold text-white">' + ev.name + '</span>' +
+                  '<span class="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-recessed border" style="border-color:' + tagColor + '; color:' + tagColor + '">' + tagText + '</span>' +
+                  weatherHtml +
+                '</div>' +
+                '<div class="font-serif text-xs text-inkSecondary">' +
+                  ev.venue + ' &middot; <span class="font-mono text-white">' + ev.type + '</span> &middot; ' +
+                  '<span class="font-mono text-white">' + ev.start_time + '–' + ev.end_time + ' IST</span> &middot; ' +
+                  'Expected crowd <span class="font-mono text-white">~' + ev.crowd.toLocaleString() + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-2 shrink-0">' +
+                renderLineBadge(ev.primary_line) +
+                '<span class="font-serif text-xs text-white">' + ev.primary_station + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // SECTION 2: REALITY CHECK — WHAT WILL HAPPEN
+      function renderRealityCheck(trip) {
+        const card = document.getElementById('realityCheckCard');
+        const worst = trip.worstStop;
+        const sev = getSeverity(worst.totalLoadPct);
+        card.style.borderLeftColor = sev.hex;
+
+        const ev = trip.primaryHitEvent;
+        const winStart = fromMinutes(worst.arrMin - 5);
+        const winEnd = fromMinutes(worst.arrMin + 45);
+
+        let headline = '';
+        let briefing = '';
+
+        if (worst.totalLoadPct >= 130) {
+          headline = 'Do not board at ' + worst.station + ' between ' + winStart + ' and ' + winEnd + ' — gates will back up outside.';
+          if (ev) {
+            const wText = worst.weatherLabel !== 'Clear'
+              ? ' ' + worst.weatherLabel + ' slows security frisking further as people pack under the concourse.'
+              : '';
+            const rippleText = (ev.downstream && ev.downstream !== worst.station)
+              ? ' Even if you force your way onto a train, the crowd wave slams ' + ev.downstream + ' interchange right behind you.'
+              : '';
+            briefing = ev.name + ' at ' + ev.venue + ' (~' + ev.crowd.toLocaleString() + ' people) dumps directly onto ' + ev.primary_station + ' right when you plan to travel. Expect AFC and CISF queues to spill outside the entrance, costing ' + trip.totalQueueMin + '+ minutes before you reach the platform and ' + (trip.maxSkipped || 2) + ' skipped trains.' + wText + rippleText;
+          } else {
+            briefing = 'Extreme congestion hits ' + worst.station + ' (' + worst.totalLoadPct + '% load). Expect ' + trip.totalQueueMin + '+ minutes of gate queuing and ' + (trip.maxSkipped || 2) + ' skipped trains before boarding.';
+          }
+        } else if (worst.totalLoadPct >= 85) {
+          headline = 'Heavy crush at ' + worst.station + ' around ' + fromMinutes(worst.arrMin) + ' — budget extra time and expect skipped trains.';
+          if (ev) {
+            briefing = ev.name + ' collides with regular commuter traffic along your corridor, pushing ' + worst.station + ' to ' + worst.totalLoadPct + '% load. Bag-scan and AFC queues will add roughly ' + trip.totalQueueMin + ' minutes, and platforms will be packed enough to skip ' + (trip.maxSkipped || 1) + ' train(s).';
+          } else {
+            briefing = 'No major city events are hitting your route, but standard weekday office rush pushes ' + worst.station + ' to ' + worst.totalLoadPct + '% capacity. Expect tight standing room, ' + trip.totalQueueMin + ' minutes of security/interchange friction, and possibly ' + (trip.maxSkipped || 1) + ' skipped train.';
+          }
+        } else {
+          headline = 'Clear passage from ' + trip.origin + ' to ' + trip.dest + ' at ' + appState.time + ' IST.';
+          briefing = 'No event surges or severe rush-hour bottlenecks are projected along your corridor. You should clear CISF security without queuing and board the first arriving train.';
+        }
+
+        card.innerHTML =
+          '<div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] mb-2" style="color:' + sev.hex + '">' +
+            sev.label +
+          '</div>' +
+          '<h3 class="font-serif text-2xl font-bold text-white leading-snug mb-3">' + headline + '</h3>' +
+          '<p class="font-serif text-base text-inkSecondary leading-relaxed">' + briefing + '</p>';
+      }
+
+      // SECTION 3: DECISION SUMMARY — WHAT TO DO (2x2 MATTE GRID)
+      function renderDecisionSummary(trip) {
+        const grid = document.getElementById('decisionGrid');
+
+        // 1. Compute best Time Shift
+        let bestShift = null;
+        [-20, -30, -45, 30, 45, 60].forEach(function (delta) {
+          const candMin = trip.depTimeMin + delta;
+          const cand = evaluateTrip(trip.origin, trip.dest, trip.dateStr, candMin, appState.avoidLine);
+          if (cand && (!bestShift || cand.totalRealMin < bestShift.trip.totalRealMin)) {
+            bestShift = { delta: delta, timeStr: fromMinutes(candMin), trip: cand };
+          }
+        });
+        const shiftSaved = bestShift ? (trip.totalRealMin - bestShift.trip.totalRealMin) : 0;
+
+        // 2. Compute Walk-to-Alt-Station escape
+        const originHit = trip.stopReports[0].hits[0];
+        let walkEscape = null;
+        if (originHit && originHit.event.reroute_station && GRAPH[originHit.event.reroute_station]) {
+          const altSt = originHit.event.reroute_station;
+          const walkMin = originHit.event.reroute_walk || 15;
+          const altTrip = evaluateTrip(altSt, trip.dest, trip.dateStr, trip.depTimeMin + walkMin, '');
+          if (altTrip) {
+            const altTotal = walkMin + altTrip.totalRealMin;
+            walkEscape = {
+              altSt: altSt,
+              altLine: originHit.event.reroute_line,
+              walkMin: walkMin,
+              saved: trip.totalRealMin - altTotal
+            };
+          }
+        }
+
+        const bestSaved = Math.max(0, shiftSaved, walkEscape ? walkEscape.saved : 0);
+
+        // Tile 1: What To Do
+        let actionCopy = '';
+        if (trip.worstStop.totalLoadPct < 85) {
+          actionCopy = 'Stick to your current plan. Board directly at ' + trip.origin + ' at ' + appState.time + ' IST — no reroute or time shift needed.';
+        } else {
+          const recs = [];
+          if (shiftSaved > 3) {
+            const dir = bestShift.delta < 0
+              ? (Math.abs(bestShift.delta) + ' min earlier (' + bestShift.timeStr + ' IST)')
+              : (bestShift.delta + ' min later (' + bestShift.timeStr + ' IST)');
+            recs.push('Leave ' + dir + ' to dodge the peak crowd wave (saves ~' + shiftSaved + ' min).');
+          }
+          if (walkEscape && walkEscape.saved > 0) {
+            recs.push('Or walk ' + walkEscape.walkMin + ' min to ' + walkEscape.altSt + ' (' + walkEscape.altLine + ' Line) to bypass ' + trip.origin + ' gates completely (saves ~' + walkEscape.saved + ' min door-to-door).');
+          }
+          actionCopy = recs.length > 0
+            ? recs.join(' ')
+            : 'Board at ' + trip.origin + ', move toward the middle coaches, and budget an extra ' + trip.extraDelayMin + ' min for queue friction.';
+        }
+
+        // Tile 2: Stations With Issues
+        const issueStops = trip.stopReports.filter(function (s) {
+          return (s.isCriticalPoint && s.totalLoadPct >= 85) || s.totalLoadPct >= 110;
+        });
+        const stationsHtml = issueStops.length > 0
+          ? issueStops.map(function (s) {
+              const sev = getSeverity(s.totalLoadPct);
+              let reason = 'Heavy office rush';
+              if (s.totalLoadPct >= 130) reason = s.isTransfer ? 'Interchange crush' : 'AFC gate spill';
+              else if (s.totalLoadPct >= 100) reason = s.isTransfer ? 'Slow transfer concourse' : 'Packed platform / skipped trains';
+              return (
+                '<li class="flex items-center justify-between gap-2 py-1.5 border-b border-hairline last:border-b-0">' +
+                  '<span class="font-serif text-sm text-white font-semibold">' + s.station + '</span>' +
+                  '<span class="font-mono text-xs" style="color:' + sev.hex + '">' + reason + '</span>' +
+                '</li>'
+              );
+            }).join('')
+          : '<li class="font-serif text-sm text-statusSafe">None — all stations on your route operating smoothly.</li>';
+
+        // Tile 3: Lines With Issues
+        const lineMax = {};
+        trip.stopReports.forEach(function (s) {
+          if (s.line === 'Walkway') return;
+          lineMax[s.line] = Math.max(lineMax[s.line] || 0, s.totalLoadPct);
+        });
+        const affectedLines = Object.keys(lineMax).filter(function (ln) { return lineMax[ln] >= 85; });
+        const linesHtml = affectedLines.length > 0
+          ? Object.keys(lineMax).map(function (ln) {
+              const pct = lineMax[ln];
+              const sev = getSeverity(pct);
+              const note = pct >= 130 ? 'Severe surge' : (pct >= 85 ? 'Heavy load' : 'Normal load');
+              return (
+                '<li class="flex items-center justify-between gap-2 py-1.5 border-b border-hairline last:border-b-0">' +
+                  renderLineBadge(ln) +
+                  '<span class="font-mono text-xs" style="color:' + sev.hex + '">' + note + '</span>' +
+                '</li>'
+              );
+            }).join('')
+          : '<li class="font-serif text-sm text-statusSafe">All lines on your route running at normal load.</li>';
+
+        // Tile 4: Estimated Travel Time + Compact Route Summary
+        const transfers = trip.stopReports.filter(function (s) { return s.isTransfer; }).map(function (s) { return s.station; });
+        const routeChain = [trip.origin].concat(transfers).concat([trip.dest]).join(' → ');
+        const delayColor = trip.extraDelayMin >= 15 ? '#EE1111' : (trip.extraDelayMin > 0 ? '#FFC40D' : '#00A300');
+
+        grid.innerHTML =
+          // Tile 1
+          '<div class="bg-surface border border-hairline p-5">' +
+            '<div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-accentSecondary mb-2">What To Do</div>' +
+            '<p class="font-serif text-sm sm:text-base text-white leading-relaxed">' + actionCopy + '</p>' +
+          '</div>' +
+
+          // Tile 2
+          '<div class="bg-surface border border-hairline p-5">' +
+            '<div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-inkSecondary mb-2">Stations With Issues</div>' +
+            '<ul class="list-none p-0 m-0">' + stationsHtml + '</ul>' +
+          '</div>' +
+
+          // Tile 3
+          '<div class="bg-surface border border-hairline p-5">' +
+            '<div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-inkSecondary mb-2">Lines With Issues</div>' +
+            '<ul class="list-none p-0 m-0">' + linesHtml + '</ul>' +
+          '</div>' +
+
+          // Tile 4
+          '<div class="bg-surface border border-hairline p-5 space-y-3">' +
+            '<div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-inkSecondary">Estimated Travel Time</div>' +
+            '<div class="grid grid-cols-2 gap-2.5">' +
+              '<div class="bg-recessed border border-hairline p-2.5">' +
+                '<div class="font-mono text-[10px] uppercase text-inkSecondary">Base Ride</div>' +
+                '<div class="font-mono text-lg font-bold text-white mt-0.5">' + trip.totalNormalMin + ' min</div>' +
+              '</div>' +
+              '<div class="bg-recessed border border-hairline p-2.5">' +
+                '<div class="font-mono text-[10px] uppercase text-inkSecondary">Queue / Delay</div>' +
+                '<div class="font-mono text-lg font-bold mt-0.5" style="color:' + delayColor + '">+' + trip.extraDelayMin + ' min</div>' +
+              '</div>' +
+              '<div class="bg-recessed border border-hairline p-2.5">' +
+                '<div class="font-mono text-[10px] uppercase text-inkSecondary">Realistic Total</div>' +
+                '<div class="font-mono text-lg font-bold text-white mt-0.5">' + trip.totalRealMin + ' min</div>' +
+              '</div>' +
+              '<div class="bg-recessed border border-hairline p-2.5">' +
+                '<div class="font-mono text-[10px] uppercase text-inkSecondary">Escape Savings</div>' +
+                '<div class="font-mono text-lg font-bold text-statusSafe mt-0.5">' + (bestSaved > 0 ? ('~' + bestSaved + ' min') : 'Optimal') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="font-mono text-[11px] text-inkSecondary pt-1 border-t border-hairline">Route: <span class="text-white">' + routeChain + '</span></div>' +
+          '</div>';
+      }
+
+      // =========================================================================
+      // 5. EVENT BINDING & SAFE INITIALIZATION
+      // =========================================================================
+      function init() {
+        populateDropdowns();
+        syncInputsFromState();
+
+        // Re-run automatically on any input change
+        ['originSelect', 'destSelect', 'dateInput', 'timeInput', 'avoidLineSelect'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('change', function () {
+              appState.activePreset = '';
+              syncInputsFromState();
+              runForecast();
+            });
+          }
+        });
+
+        // Swap Origin <-> Destination
+        document.getElementById('swapBtn').addEventListener('click', function () {
+          readInputsToState();
+          const tmp = appState.origin;
+          appState.origin = appState.dest;
+          appState.dest = tmp;
+          appState.activePreset = '';
+          syncInputsFromState();
+          runForecast();
+        });
+
+        // Check Route button
+        document.getElementById('checkRouteBtn').addEventListener('click', function () {
+          runForecast();
+        });
+
+        // Preset buttons
+        document.querySelectorAll('.preset-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const key = btn.getAttribute('data-preset');
+            const p = PRESETS[key];
+            if (!p) return;
+            appState = Object.assign({}, p, { activePreset: key });
+            syncInputsFromState();
+            runForecast();
+          });
+        });
+
+        runForecast();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
